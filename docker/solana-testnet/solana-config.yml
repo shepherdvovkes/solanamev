@@ -1,0 +1,39 @@
+# Конфигурация Solana testnet ноды
+json_rpc_url: "https://api.testnet.solana.com"
+websocket_url: "wss://api.testnet.solana.com"
+keypair_path: "/solana/config/validator-keypair.json"
+ledger_path: "/solana/ledger"
+accounts_path: "/solana/accounts"
+log_path: "/solana/logs"
+
+# RPC настройки
+rpc_port: 8899
+rpc_bind_address: "0.0.0.0"
+enable_rpc_transaction_history: true
+enable_rpc_get_vote_accounts: true
+enable_rpc_get_program_accounts: true
+enable_rpc_get_account_info: true
+enable_rpc_get_multiple_accounts: true
+enable_rpc_get_token_accounts_by_owner: true
+enable_rpc_get_token_accounts_by_delegate: true
+enable_rpc_get_token_largest_accounts: true
+enable_rpc_get_token_supply: true
+enable_rpc_get_token_account_balance: true
+enable_rpc_get_token_accounts_by_owner: true
+enable_rpc_get_token_accounts_by_delegate: true
+enable_rpc_get_token_largest_accounts: true
+enable_rpc_get_token_supply: true
+enable_rpc_get_token_account_balance: true
+
+# Gossip настройки
+gossip_port: 8001
+gossip_host: "0.0.0.0"
+
+# Performance настройки
+limit_ledger_size: 50000000
+enable_cpi_and_log_instructions: true
+enable_rpc_transaction_history: true
+
+# Логирование
+log_level: "INFO"
+log_file: "/solana/logs/validator.log"

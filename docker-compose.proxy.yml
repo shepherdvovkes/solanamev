@@ -1,0 +1,57 @@
+version: '3.8'
+
+services:
+  # Redis для кэширования
+  redis:
+    image: redis:7-alpine
+    container_name: solana-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+
+  # RPC Proxy с кэшированием (подключается к публичному RPC)
+  rpc-proxy:
+    build:
+      context: ./docker/rpc-proxy
+      dockerfile: Dockerfile
+    container_name: solana-rpc-proxy
+    ports:
+      - "8080:8080"
+    environment:
+      - SOLANA_RPC_URL=https://api.mainnet-beta.solana.com
+      - REDIS_URL=redis://redis:6379
+      - CACHE_TTL=30
+    depends_on:
+      - redis
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Наш дашборд
+  dashboard:
+    build:
+      context: .
+      dockerfile: Dockerfile.dashboard
+    container_name: solana-dashboard
+    ports:
+      - "3000:3000"
+    environment:
+      - QUICKNODE_RPC_URL=http://rpc-proxy:8080
+      - DASHBOARD_PORT=3000
+    depends_on:
+      - rpc-proxy
+    restart: unless-stopped
+
+volumes:
+  redis_data:
+    driver: local
+
+networks:
+  default:
+    name: solana-network

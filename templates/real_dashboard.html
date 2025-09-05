@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Real Solana Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'solana-purple': '#9945FF',
+                        'solana-green': '#14F195',
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'bounce-slow': 'bounce 2s infinite',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-gray-900 text-white">
+    <div class="container mx-auto px-4 py-8">
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <div class="flex items-center justify-center mb-4">
+                <i data-lucide="activity" class="w-8 h-8 text-solana-purple mr-3"></i>
+                <h1 class="text-4xl font-bold text-solana-purple">Solana Network Explorer</h1>
+            </div>
+            <p class="text-gray-400 text-lg">Real-time monitoring of Solana blockchain network</p>
+            <div class="mt-6 flex justify-center space-x-4 flex-wrap">
+                <span id="network-type" class="px-4 py-2 bg-blue-600 rounded-full text-sm font-medium flex items-center">
+                    <i data-lucide="globe" class="w-4 h-4 mr-2"></i>Testnet
+                </span>
+                <span id="connection-status" class="px-4 py-2 bg-green-600 rounded-full text-sm font-medium flex items-center">
+                    <i data-lucide="wifi" class="w-4 h-4 mr-2"></i>Connected
+                </span>
+                <span id="current-slot" class="px-4 py-2 bg-purple-600 rounded-full text-sm font-medium flex items-center">
+                    <i data-lucide="hash" class="w-4 h-4 mr-2"></i>Slot: 0
+                </span>
+                <span id="realtime-indicator" class="px-4 py-2 bg-solana-green rounded-full text-sm font-medium flex items-center animate-pulse-slow">
+                    <i data-lucide="radio" class="w-4 h-4 mr-2"></i>LIVE
+                </span>
+            </div>
+            <div class="mt-4 text-sm text-gray-500 flex justify-center items-center space-x-4">
+                <span class="flex items-center">
+                    <i data-lucide="clock" class="w-4 h-4 mr-1"></i>
+                    Last updated: <span id="last-update" class="ml-1 font-mono">--</span>
+                </span>
+                <span class="flex items-center text-green-400">
+                    <i data-lucide="check-circle" class="w-4 h-4 mr-1"></i>
+                    Real blockchain data
+                </span>
+                <span class="flex items-center text-blue-400">
+                    <i data-lucide="database" class="w-4 h-4 mr-1"></i>
+                    Database-powered
+                </span>
+            </div>
+        </div>
+
+        <!-- Network Stats Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <div class="bg-gradient-to-br from-gray-800 to-gray-900 rounded-xl p-6 border border-gray-700 hover:border-solana-purple transition-all duration-300 shadow-lg">
+                <div class="flex items-center justify-between">
+                    <div class="flex-1">
+                        <p class="text-gray-400 text-sm font-medium mb-1">Current Slot</p>
+                        <p id="current-slot-value" class="text-3xl font-bold text-solana-purple mb-1">0</p>
+                        <p class="text-xs text-gray-500">Epoch: <span id="epoch-value" class="font-mono">0</span></p>
+                    </div>
+                    <div class="bg-solana-purple/20 p-3 rounded-lg">
+                        <i data-lucide="target" class="w-6 h-6 text-solana-purple"></i>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="bg-gradient-to-br from-gray-800 to-gray-900 rounded-xl p-6 border border-gray-700 hover:border-solana-green transition-all duration-300 shadow-lg">
+                <div class="flex items-center justify-between">
+                    <div class="flex-1">
+                        <p class="text-gray-400 text-sm font-medium mb-1">TPS</p>
+                        <p id="tps-value" class="text-3xl font-bold text-solana-green mb-1">0.00</p>
+                        <p class="text-xs text-gray-500">Transactions/sec</p>
+                    </div>
+                    <div class="bg-solana-green/20 p-3 rounded-lg">
+                        <i data-lucide="zap" class="w-6 h-6 text-solana-green"></i>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="bg-gradient-to-br from-gray-800 to-gray-900 rounded-xl p-6 border border-gray-700 hover:border-blue-400 transition-all duration-300 shadow-lg">
+                <div class="flex items-center justify-between">
+                    <div class="flex-1">
+                        <p class="text-gray-400 text-sm font-medium mb-1">Block Time</p>
+                        <p id="block-time-value" class="text-3xl font-bold text-blue-400 mb-1">0.00s</p>
+                        <p class="text-xs text-gray-500">Average</p>
+                    </div>
+                    <div class="bg-blue-400/20 p-3 rounded-lg">
+                        <i data-lucide="clock" class="w-6 h-6 text-blue-400"></i>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="bg-gradient-to-br from-gray-800 to-gray-900 rounded-xl p-6 border border-gray-700 hover:border-yellow-400 transition-all duration-300 shadow-lg">
+                <div class="flex items-center justify-between">
+                    <div class="flex-1">
+                        <p class="text-gray-400 text-sm font-medium mb-1">Memory Pool</p>
+                        <p id="memory-pool-value" class="text-3xl font-bold text-yellow-400 mb-1">0</p>
+                        <p class="text-xs text-gray-500">Pending TXs</p>
+                    </div>
+                    <div class="bg-yellow-400/20 p-3 rounded-lg">
+                        <i data-lucide="hard-drive" class="w-6 h-6 text-yellow-400"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Validator & Supply Stats -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <div class="bg-gradient-to-br from-gray-800 to-gray-900 rounded-xl p-6 border border-gray-700 hover:border-green-400 transition-all duration-300 shadow-lg">
+                <div class="flex items-center justify-between">
+                    <div class="flex-1">
+                        <p class="text-gray-400 text-sm font-medium mb-1">Active Validators</p>
+                        <p id="active-validators-value" class="text-3xl font-bold text-green-400 mb-1">0</p>
+                        <p class="text-xs text-gray-500">Network participation: <span id="participation-value" class="font-mono">0%</span></p>
+                    </div>
+                    <div class="bg-green-400/20 p-3 rounded-lg">
+                        <i data-lucide="shield-check" class="w-6 h-6 text-green-400"></i>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="bg-gradient-to-br from-gray-800 to-gray-900 rounded-xl p-6 border border-gray-700 hover:border-purple-400 transition-all duration-300 shadow-lg">
+                <div class="flex items-center justify-between">
+                    <div class="flex-1">
+                        <p class="text-gray-400 text-sm font-medium mb-1">Total Supply</p>
+                        <p id="total-supply-value" class="text-3xl font-bold text-purple-400 mb-1">0</p>
+                        <p class="text-xs text-gray-500">SOL</p>
+                    </div>
+                    <div class="bg-purple-400/20 p-3 rounded-lg">
+                        <i data-lucide="coins" class="w-6 h-6 text-purple-400"></i>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="bg-gradient-to-br from-gray-800 to-gray-900 rounded-xl p-6 border border-gray-700 hover:border-blue-400 transition-all duration-300 shadow-lg">
+                <div class="flex items-center justify-between">
+                    <div class="flex-1">
+                        <p class="text-gray-400 text-sm font-medium mb-1">Circulating</p>
+                        <p id="circulating-supply-value" class="text-3xl font-bold text-blue-400 mb-1">0</p>
+                        <p class="text-xs text-gray-500">SOL</p>
+                    </div>
+                    <div class="bg-blue-400/20 p-3 rounded-lg">
+                        <i data-lucide="refresh-cw" class="w-6 h-6 text-blue-400"></i>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="bg-gradient-to-br from-gray-800 to-gray-900 rounded-xl p-6 border border-gray-700 hover:border-green-400 transition-all duration-300 shadow-lg">
+                <div class="flex items-center justify-between">
+                    <div class="flex-1">
+                        <p class="text-gray-400 text-sm font-medium mb-1">Network Health</p>
+                        <p id="network-uptime-value" class="text-3xl font-bold text-green-400 mb-1">99.9%</p>
+                        <p class="text-xs text-gray-500">Uptime</p>
+                    </div>
+                    <div class="bg-green-400/20 p-3 rounded-lg">
+                        <i data-lucide="heart" class="w-6 h-6 text-green-400"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Section -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+            <!-- TPS Chart -->
+            <div class="bg-gradient-to-br from-gray-800 to-gray-900 rounded-xl p-6 border border-gray-700 shadow-lg">
+                <div class="flex justify-between items-center mb-6">
+                    <div class="flex items-center">
+                        <i data-lucide="trending-up" class="w-6 h-6 text-solana-green mr-3"></i>
+                        <h3 class="text-xl font-semibold">Transactions Per Second (TPS)</h3>
+                    </div>
+                    <div class="flex space-x-2">
+                        <button onclick="loadHistoricalData('1h')" class="px-3 py-1 bg-gray-700 rounded-lg text-sm hover:bg-gray-600 transition-colors">1ч</button>
+                        <button onclick="loadHistoricalData('1d')" class="px-3 py-1 bg-gray-700 rounded-lg text-sm hover:bg-gray-600 transition-colors">1д</button>
+                        <button onclick="loadHistoricalData('1w')" class="px-3 py-1 bg-gray-700 rounded-lg text-sm hover:bg-gray-600 transition-colors">1н</button>
+                        <button onclick="loadHistoricalData('1m')" class="px-3 py-1 bg-gray-700 rounded-lg text-sm hover:bg-gray-600 transition-colors">1м</button>
+                        <button onclick="loadHistoricalData('1y')" class="px-3 py-1 bg-gray-700 rounded-lg text-sm hover:bg-gray-600 transition-colors">1г</button>
+                        <button onclick="enableRealTimeMode()" class="px-3 py-1 bg-solana-green rounded-lg text-sm hover:bg-green-500 transition-colors flex items-center">
+                            <i data-lucide="radio" class="w-4 h-4 mr-1"></i>Real-time
+                        </button>
+                    </div>
+                </div>
+                <div id="tps-chart" class="h-64"></div>
+            </div>
+
+            <!-- Block Time Chart -->
+            <div class="bg-gradient-to-br from-gray-800 to-gray-900 rounded-xl p-6 border border-gray-700 shadow-lg">
+                <div class="flex justify-between items-center mb-6">
+                    <div class="flex items-center">
+                        <i data-lucide="clock" class="w-6 h-6 text-blue-400 mr-3"></i>
+                        <h3 class="text-xl font-semibold">Block Time</h3>
+                    </div>
+                    <div class="flex space-x-2">
+                        <button onclick="loadHistoricalData('1h')" class="px-3 py-1 bg-gray-700 rounded-lg text-sm hover:bg-gray-600 transition-colors">1ч</button>
+                        <button onclick="loadHistoricalData('1d')" class="px-3 py-1 bg-gray-700 rounded-lg text-sm hover:bg-gray-600 transition-colors">1д</button>
+                        <button onclick="loadHistoricalData('1w')" class="px-3 py-1 bg-gray-700 rounded-lg text-sm hover:bg-gray-600 transition-colors">1н</button>
+                        <button onclick="loadHistoricalData('1m')" class="px-3 py-1 bg-gray-700 rounded-lg text-sm hover:bg-gray-600 transition-colors">1м</button>
+                        <button onclick="loadHistoricalData('1y')" class="px-3 py-1 bg-gray-700 rounded-lg text-sm hover:bg-gray-600 transition-colors">1г</button>
+                        <button onclick="enableRealTimeMode()" class="px-3 py-1 bg-solana-green rounded-lg text-sm hover:bg-green-500 transition-colors flex items-center">
+                            <i data-lucide="radio" class="w-4 h-4 mr-1"></i>Real-time
+                        </button>
+                    </div>
+                </div>
+                <div id="block-time-chart" class="h-64"></div>
+            </div>
+        </div>
+
+        <!-- Account Search -->
+        <div class="bg-gradient-to-br from-gray-800 to-gray-900 rounded-xl p-6 border border-gray-700 mb-8 shadow-lg">
+            <div class="flex items-center mb-6">
+                <i data-lucide="search" class="w-6 h-6 text-solana-purple mr-3"></i>
+                <h3 class="text-xl font-semibold">Account Explorer</h3>
+            </div>
+            <div class="flex gap-4 mb-4">
+                <div class="flex-1 relative">
+                    <input type="text" id="account-search" placeholder="Enter Solana account address..." 
+                           class="w-full px-4 py-3 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:border-solana-purple focus:ring-2 focus:ring-solana-purple/20 transition-all">
+                    <i data-lucide="hash" class="absolute right-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400"></i>
+                </div>
+                <button onclick="searchAccount()" 
+                        class="px-6 py-3 bg-solana-purple rounded-lg hover:bg-purple-600 transition-all duration-200 flex items-center font-medium">
+                    <i data-lucide="search" class="w-5 h-5 mr-2"></i>
+                    Search
+                </button>
+            </div>
+            <div id="account-results" class="hidden">
+                <!-- Account details will be displayed here -->
+            </div>
+        </div>
+
+        <!-- Recent Blocks -->
+        <div class="bg-gradient-to-br from-gray-800 to-gray-900 rounded-xl p-6 border border-gray-700 mb-8 shadow-lg">
+            <div class="flex items-center mb-6">
+                <i data-lucide="package" class="w-6 h-6 text-blue-400 mr-3"></i>
+                <h3 class="text-xl font-semibold">Recent Blocks</h3>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="border-b border-gray-700">
+                            <th class="text-left py-3 px-2 font-medium text-gray-300">Slot</th>
+                            <th class="text-left py-3 px-2 font-medium text-gray-300">Height</th>
+                            <th class="text-left py-3 px-2 font-medium text-gray-300">Transactions</th>
+                            <th class="text-left py-3 px-2 font-medium text-gray-300">Leader</th>
+                            <th class="text-left py-3 px-2 font-medium text-gray-300">Block Time</th>
+                            <th class="text-left py-3 px-2 font-medium text-gray-300">Rewards</th>
+                            <th class="text-left py-3 px-2 font-medium text-gray-300">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="blocks-table">
+                        <tr>
+                            <td colspan="7" class="text-center py-8 text-gray-400">
+                                <div class="flex items-center justify-center">
+                                    <i data-lucide="loader-2" class="w-5 h-5 mr-2 animate-spin"></i>
+                                    Loading blocks...
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Real-time Transaction Feed -->
+        <div class="bg-gradient-to-br from-gray-800 to-gray-900 rounded-xl p-6 border border-gray-700 mb-8 shadow-lg">
+            <div class="flex justify-between items-center mb-6">
+                <div class="flex items-center">
+                    <i data-lucide="zap" class="w-6 h-6 text-solana-green mr-3"></i>
+                    <h3 class="text-xl font-semibold">Real-time Transaction Feed</h3>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <div class="w-3 h-3 bg-green-400 rounded-full animate-pulse"></div>
+                    <span class="text-sm text-gray-400 font-medium">Live</span>
+                </div>
+            </div>
+            <div id="transaction-feed" class="space-y-3 max-h-64 overflow-y-auto">
+                <div class="text-center py-8 text-gray-400">
+                    <div class="flex items-center justify-center">
+                        <i data-lucide="loader-2" class="w-5 h-5 mr-2 animate-spin"></i>
+                        Loading transactions...
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Memory Pool Detailed -->
+        <div class="bg-gradient-to-br from-gray-800 to-gray-900 rounded-xl p-6 border border-gray-700 shadow-lg">
+            <div class="flex items-center mb-6">
+                <i data-lucide="hard-drive" class="w-6 h-6 text-yellow-400 mr-3"></i>
+                <h3 class="text-xl font-semibold">Memory Pool (Real-time)</h3>
+            </div>
+            
+            <!-- Summary Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+                <div class="bg-gray-700/50 rounded-lg p-4 border border-gray-600">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-gray-400 text-sm font-medium">Total</p>
+                            <p id="memory-pool-total" class="text-2xl font-bold text-white">0</p>
+                        </div>
+                        <i data-lucide="hash" class="w-5 h-5 text-gray-400"></i>
+                    </div>
+                </div>
+                <div class="bg-gray-700/50 rounded-lg p-4 border border-gray-600">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-gray-400 text-sm font-medium">Processing</p>
+                            <p id="memory-pool-processing" class="text-2xl font-bold text-blue-400">0</p>
+                        </div>
+                        <i data-lucide="loader-2" class="w-5 h-5 text-blue-400 animate-spin"></i>
+                    </div>
+                </div>
+                <div class="bg-gray-700/50 rounded-lg p-4 border border-gray-600">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-gray-400 text-sm font-medium">Queued</p>
+                            <p id="memory-pool-queued" class="text-2xl font-bold text-yellow-400">0</p>
+                        </div>
+                        <i data-lucide="clock" class="w-5 h-5 text-yellow-400"></i>
+                    </div>
+                </div>
+                <div class="bg-gray-700/50 rounded-lg p-4 border border-gray-600">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-gray-400 text-sm font-medium">Avg Fee</p>
+                            <p id="memory-pool-avg-fee" class="text-2xl font-bold text-green-400">0</p>
+                        </div>
+                        <i data-lucide="coins" class="w-5 h-5 text-green-400"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Transactions Table -->
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="border-b border-gray-700">
+                            <th class="text-left py-3 px-2 font-medium text-gray-300">Signature</th>
+                            <th class="text-left py-3 px-2 font-medium text-gray-300">Type</th>
+                            <th class="text-left py-3 px-2 font-medium text-gray-300">Status</th>
+                            <th class="text-left py-3 px-2 font-medium text-gray-300">Fee</th>
+                            <th class="text-left py-3 px-2 font-medium text-gray-300">Compute Units</th>
+                            <th class="text-left py-3 px-2 font-medium text-gray-300">Timestamp</th>
+                        </tr>
+                    </thead>
+                    <tbody id="memory-pool-table">
+                        <tr>
+                            <td colspan="6" class="text-center py-8 text-gray-400">
+                                <div class="flex items-center justify-center">
+                                    <i data-lucide="loader-2" class="w-5 h-5 mr-2 animate-spin"></i>
+                                    Loading transactions...
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Block Details Modal -->
+    <div id="block-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-gradient-to-br from-gray-800 to-gray-900 rounded-xl p-6 max-w-4xl w-full max-h-[90vh] overflow-y-auto border border-gray-700 shadow-2xl">
+                <div class="flex justify-between items-center mb-6">
+                    <div class="flex items-center">
+                        <i data-lucide="package" class="w-6 h-6 text-blue-400 mr-3"></i>
+                        <h3 class="text-xl font-semibold">Block Details</h3>
+                    </div>
+                    <button onclick="closeBlockModal()" class="text-gray-400 hover:text-white transition-colors p-2 rounded-lg hover:bg-gray-700">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+                <div id="block-details-content"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let tpsChart, blockTimeChart;
+        let isHistoricalMode = false;
+        let websocket;
+        let tpsData = [];
+        let blockTimeData = [];
+
+        // Initialize charts
+        function initCharts() {
+            const tpsOptions = {
+                series: [{
+                    name: 'TPS',
+                    data: []
+                }],
+                chart: {
+                    type: 'line',
+                    height: 250,
+                    background: 'transparent',
+                    toolbar: { show: false }
+                },
+                colors: ['#14F195'],
+                stroke: { width: 2 },
+                xaxis: {
+                    type: 'datetime',
+                    labels: { style: { colors: '#9CA3AF' } }
+                },
+                yaxis: {
+                    labels: { style: { colors: '#9CA3AF' } }
+                },
+                grid: { borderColor: '#374151' },
+                tooltip: {
+                    theme: 'dark',
+                    x: { format: 'HH:mm:ss' }
+                }
+            };
+
+            const blockTimeOptions = {
+                series: [{
+                    name: 'Block Time (s)',
+                    data: []
+                }],
+                chart: {
+                    type: 'line',
+                    height: 250,
+                    background: 'transparent',
+                    toolbar: { show: false }
+                },
+                colors: ['#3B82F6'],
+                stroke: { width: 2 },
+                xaxis: {
+                    type: 'datetime',
+                    labels: { style: { colors: '#9CA3AF' } }
+                },
+                yaxis: {
+                    labels: { style: { colors: '#9CA3AF' } }
+                },
+                grid: { borderColor: '#374151' },
+                tooltip: {
+                    theme: 'dark',
+                    x: { format: 'HH:mm:ss' }
+                }
+            };
+
+            tpsChart = new ApexCharts(document.querySelector("#tps-chart"), tpsOptions);
+            blockTimeChart = new ApexCharts(document.querySelector("#block-time-chart"), blockTimeOptions);
+
+            tpsChart.render();
+            blockTimeChart.render();
+        }
+
+        // WebSocket connection
+        function connectWebSocket() {
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsUrl = `${protocol}//${window.location.host}/ws`;
+            
+            websocket = new WebSocket(wsUrl);
+            
+            websocket.onopen = function() {
+                console.log('WebSocket connected');
+                const statusEl = document.getElementById('connection-status');
+                statusEl.innerHTML = '<i data-lucide="wifi" class="w-4 h-4 mr-2"></i>Connected';
+                statusEl.className = 'px-4 py-2 bg-green-600 rounded-full text-sm font-medium flex items-center';
+                lucide.createIcons();
+            };
+            
+            websocket.onmessage = function(event) {
+                const data = JSON.parse(event.data);
+                if (data.type === 'stats_update') {
+                    updateDashboard(data.data);
+                }
+            };
+            
+            websocket.onclose = function() {
+                console.log('WebSocket disconnected');
+                const statusEl = document.getElementById('connection-status');
+                statusEl.innerHTML = '<i data-lucide="wifi-off" class="w-4 h-4 mr-2"></i>Disconnected';
+                statusEl.className = 'px-4 py-2 bg-red-600 rounded-full text-sm font-medium flex items-center';
+                lucide.createIcons();
+                
+                // Reconnect after 3 seconds
+                setTimeout(connectWebSocket, 3000);
+            };
+        }
+
+        // Update dashboard with real data
+        function updateDashboard(data) {
+            if (!data.network_stats) return;
+
+            const stats = data.network_stats;
+            
+            // Update header info
+            const networkTypeEl = document.getElementById('network-type');
+            networkTypeEl.innerHTML = `<i data-lucide="globe" class="w-4 h-4 mr-2"></i>${stats.network_type.toUpperCase()}`;
+            
+            const currentSlotEl = document.getElementById('current-slot');
+            currentSlotEl.innerHTML = `<i data-lucide="hash" class="w-4 h-4 mr-2"></i>Slot: ${stats.current_slot}`;
+            
+            lucide.createIcons();
+            
+            // Update main cards
+            document.getElementById('current-slot-value').textContent = stats.current_slot;
+            document.getElementById('epoch-value').textContent = stats.epoch;
+            document.getElementById('tps-value').textContent = stats.tps.toFixed(2);
+            document.getElementById('block-time-value').textContent = `${stats.block_time_avg.toFixed(3)}s`;
+            document.getElementById('memory-pool-value').textContent = stats.memory_pool_size;
+
+            // Update validator stats
+            if (data.validator_stats) {
+                document.getElementById('active-validators-value').textContent = data.validator_stats.active_validators || 0;
+                document.getElementById('participation-value').textContent = `${(data.validator_stats.network_participation || 0).toFixed(1)}%`;
+            }
+
+            // Update supply stats
+            if (data.supply_stats) {
+                const totalSupply = data.supply_stats.total_supply;
+                const circulatingSupply = data.supply_stats.circulating_supply;
+                
+                document.getElementById('total-supply-value').textContent = 
+                    totalSupply ? totalSupply.toLocaleString() : 'N/A';
+                document.getElementById('circulating-supply-value').textContent = 
+                    circulatingSupply ? circulatingSupply.toLocaleString() : 'N/A';
+            }
+
+            // Update network health
+            if (data.network_health) {
+                document.getElementById('network-uptime-value').textContent = `${(data.network_health.uptime || 99.9).toFixed(1)}%`;
+            }
+
+            // Update last update time
+            document.getElementById('last-update').textContent = new Date().toLocaleTimeString();
+
+            // Update charts (only in real-time mode)
+            if (!isHistoricalMode) {
+                const now = Date.now();
+                
+                // Add TPS data
+                tpsData.push([now, stats.tps]);
+                if (tpsData.length > 50) tpsData.shift();
+                
+                // Add block time data
+                blockTimeData.push([now, stats.block_time_avg]);
+                if (blockTimeData.length > 50) blockTimeData.shift();
+                
+                // Update charts
+                tpsChart.updateSeries([{ data: tpsData }]);
+                blockTimeChart.updateSeries([{ data: blockTimeData }]);
+            }
+
+            // Update blocks table
+            updateBlocksTable(data.recent_blocks || []);
+            
+            // Update memory pool
+            updateMemoryPool(data.memory_pool_txs || []);
+            
+            // Update transaction feed
+            updateTransactionFeed(data.memory_pool_txs || []);
+        }
+
+        // Update blocks table
+        function updateBlocksTable(blocks) {
+            const tbody = document.getElementById('blocks-table');
+            if (!blocks.length) {
+                tbody.innerHTML = '<tr><td colspan="7" class="text-center py-8 text-gray-400">No blocks available</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = blocks.map(block => `
+                <tr class="border-b border-gray-700 hover:bg-gray-700">
+                    <td class="py-2 font-mono">${block.slot}</td>
+                    <td class="py-2">${block.block_height}</td>
+                    <td class="py-2">${block.transaction_count}</td>
+                    <td class="py-2">${block.leader}</td>
+                    <td class="py-2">${block.block_time.toFixed(3)}s</td>
+                    <td class="py-2">${block.rewards}</td>
+                    <td class="py-2">
+                        <button onclick="showBlockDetails(${block.slot})" 
+                                class="px-3 py-1 bg-solana-purple rounded text-sm hover:bg-purple-600">
+                            Details
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // Update transaction feed
+        function updateTransactionFeed(transactions) {
+            const feedDiv = document.getElementById('transaction-feed');
+            if (!transactions.length) {
+                feedDiv.innerHTML = '<div class="text-center py-4 text-gray-400">No recent transactions</div>';
+                return;
+            }
+
+            // Показываем только последние 10 транзакций
+            const recentTxs = transactions.slice(0, 10);
+            feedDiv.innerHTML = recentTxs.map(tx => `
+                <div class="bg-gray-700 rounded-lg p-3 border-l-4 border-solana-green">
+                    <div class="flex justify-between items-start">
+                        <div class="flex-1">
+                            <p class="font-mono text-xs text-gray-300 break-all">${tx.signature}</p>
+                            <div class="flex items-center space-x-4 mt-1 text-xs">
+                                <span class="px-2 py-1 bg-blue-600 rounded">${tx.type}</span>
+                                <span class="text-gray-400">Fee: ${tx.fee} lamports</span>
+                                <span class="text-gray-400">${new Date(tx.timestamp * 1000).toLocaleTimeString()}</span>
+                            </div>
+                        </div>
+                        <div class="ml-2">
+                            <span class="px-2 py-1 ${tx.success ? 'bg-green-600' : 'bg-red-600'} rounded text-xs">
+                                ${tx.success ? '✓' : '✗'}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Update memory pool
+        function updateMemoryPool(transactions) {
+            // Update summary
+            const total = transactions.length;
+            const processing = transactions.filter(tx => tx.status === 'processing').length;
+            const queued = transactions.filter(tx => tx.status === 'queued').length;
+            const avgFee = total > 0 ? transactions.reduce((sum, tx) => sum + tx.fee, 0) / total : 0;
+
+            document.getElementById('memory-pool-total').textContent = total;
+            document.getElementById('memory-pool-processing').textContent = processing;
+            document.getElementById('memory-pool-queued').textContent = queued;
+            document.getElementById('memory-pool-avg-fee').textContent = avgFee.toFixed(0);
+
+            // Update table
+            const tbody = document.getElementById('memory-pool-table');
+            if (!transactions.length) {
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center py-8 text-gray-400">No transactions available</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = transactions.map(tx => `
+                <tr class="border-b border-gray-700 hover:bg-gray-700">
+                    <td class="py-2 font-mono text-xs">${tx.signature}</td>
+                    <td class="py-2">
+                        <span class="px-2 py-1 bg-blue-600 rounded text-xs">${tx.type}</span>
+                    </td>
+                    <td class="py-2">
+                        <span class="px-2 py-1 bg-green-600 rounded text-xs">${tx.status}</span>
+                    </td>
+                    <td class="py-2">${tx.fee}</td>
+                    <td class="py-2">${tx.compute_units}</td>
+                    <td class="py-2">${new Date(tx.timestamp * 1000).toLocaleTimeString()}</td>
+                </tr>
+            `).join('');
+        }
+
+        // Show block details
+        async function showBlockDetails(slot) {
+            try {
+                const response = await fetch(`/api/block/${slot}`);
+                const data = await response.json();
+                
+                if (data.block) {
+                    const block = data.block;
+                    const content = `
+                        <div class="space-y-4">
+                            <div class="grid grid-cols-2 gap-4">
+                                <div><strong>Slot:</strong> ${block.slot}</div>
+                                <div><strong>Height:</strong> ${block.block_height}</div>
+                                <div><strong>Leader:</strong> ${block.leader}</div>
+                                <div><strong>Block Time:</strong> ${block.block_time.toFixed(3)}s</div>
+                                <div><strong>Transactions:</strong> ${block.transaction_count}</div>
+                                <div><strong>Rewards:</strong> ${block.rewards}</div>
+                            </div>
+                            
+                            <h4 class="text-lg font-semibold mt-6">Transactions in Block</h4>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-sm">
+                                    <thead>
+                                        <tr class="border-b border-gray-700">
+                                            <th class="text-left py-2">Signature</th>
+                                            <th class="text-left py-2">Type</th>
+                                            <th class="text-left py-2">Fee</th>
+                                            <th class="text-left py-2">Success</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        ${block.transactions.map(tx => `
+                                            <tr class="border-b border-gray-700">
+                                                <td class="py-2 font-mono text-xs">${tx.signature}</td>
+                                                <td class="py-2">${tx.type}</td>
+                                                <td class="py-2">${tx.fee}</td>
+                                                <td class="py-2">
+                                                    <span class="px-2 py-1 ${tx.success ? 'bg-green-600' : 'bg-red-600'} rounded text-xs">
+                                                        ${tx.success ? 'Success' : 'Failed'}
+                                                    </span>
+                                                </td>
+                                            </tr>
+                                        `).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    `;
+                    
+                    document.getElementById('block-details-content').innerHTML = content;
+                    document.getElementById('block-modal').classList.remove('hidden');
+                }
+            } catch (error) {
+                console.error('Error fetching block details:', error);
+            }
+        }
+
+        // Close block modal
+        function closeBlockModal() {
+            document.getElementById('block-modal').classList.add('hidden');
+        }
+
+        // Load historical data
+        async function loadHistoricalData(period) {
+            try {
+                const response = await fetch(`/api/historical-data/${period}`);
+                const data = await response.json();
+                
+                if (data.data) {
+                    isHistoricalMode = true;
+                    
+                    const tpsData = data.data.map(point => [point.timestamp, point.tps]);
+                    const blockTimeData = data.data.map(point => [point.timestamp, point.block_time]);
+                    
+                    tpsChart.updateSeries([{ data: tpsData }]);
+                    blockTimeChart.updateSeries([{ data: blockTimeData }]);
+                    
+                    // Update chart titles
+                    tpsChart.updateOptions({ title: { text: `TPS - ${period.toUpperCase()}`, style: { color: '#9CA3AF' } } });
+                    blockTimeChart.updateOptions({ title: { text: `Block Time - ${period.toUpperCase()}`, style: { color: '#9CA3AF' } } });
+                }
+            } catch (error) {
+                console.error('Error loading historical data:', error);
+            }
+        }
+
+        // Enable real-time mode
+        function enableRealTimeMode() {
+            isHistoricalMode = false;
+            tpsChart.updateOptions({ title: { text: '', style: { color: '#9CA3AF' } } });
+            blockTimeChart.updateOptions({ title: { text: '', style: { color: '#9CA3AF' } } });
+        }
+
+        // Search account function
+        async function searchAccount() {
+            const accountAddress = document.getElementById('account-search').value.trim();
+            const resultsDiv = document.getElementById('account-results');
+            
+            if (!accountAddress) {
+                alert('Please enter an account address');
+                return;
+            }
+
+            try {
+                resultsDiv.classList.remove('hidden');
+                resultsDiv.innerHTML = '<div class="text-center py-4"><div class="animate-spin rounded-full h-8 w-8 border-b-2 border-solana-purple mx-auto"></div><p class="mt-2 text-gray-400">Searching...</p></div>';
+
+                const response = await fetch(`/api/account/${accountAddress}`);
+                const data = await response.json();
+
+                if (data.account) {
+                    const account = data.account;
+                    resultsDiv.innerHTML = `
+                        <div class="bg-gray-700 rounded-lg p-4">
+                            <h4 class="text-lg font-semibold mb-3">Account Information</h4>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                                <div>
+                                    <p class="text-gray-400">Address:</p>
+                                    <p class="font-mono text-xs break-all">${account.address}</p>
+                                </div>
+                                <div>
+                                    <p class="text-gray-400">SOL Balance:</p>
+                                    <p class="text-solana-green font-bold">${account.sol_balance.toFixed(6)} SOL</p>
+                                </div>
+                                <div>
+                                    <p class="text-gray-400">Lamports:</p>
+                                    <p class="font-mono">${account.lamports.toLocaleString()}</p>
+                                </div>
+                                <div>
+                                    <p class="text-gray-400">Owner:</p>
+                                    <p class="font-mono text-xs break-all">${account.owner}</p>
+                                </div>
+                                <div>
+                                    <p class="text-gray-400">Executable:</p>
+                                    <p class="${account.executable ? 'text-green-400' : 'text-red-400'}">${account.executable ? 'Yes' : 'No'}</p>
+                                </div>
+                                <div>
+                                    <p class="text-gray-400">Data Size:</p>
+                                    <p>${account.data_size} bytes</p>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    resultsDiv.innerHTML = `
+                        <div class="bg-red-900 border border-red-700 rounded-lg p-4">
+                            <p class="text-red-300">Account not found or invalid address</p>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                console.error('Error searching account:', error);
+                resultsDiv.innerHTML = `
+                    <div class="bg-red-900 border border-red-700 rounded-lg p-4">
+                        <p class="text-red-300">Error searching account: ${error.message}</p>
+                    </div>
+                `;
+            }
+        }
+
+        // Allow Enter key to search
+        document.addEventListener('DOMContentLoaded', function() {
+            const searchInput = document.getElementById('account-search');
+            if (searchInput) {
+                searchInput.addEventListener('keypress', function(e) {
+                    if (e.key === 'Enter') {
+                        searchAccount();
+                    }
+                });
+            }
+        });
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialize Lucide icons
+            lucide.createIcons();
+            
+            initCharts();
+            connectWebSocket();
+            
+            // Load initial data
+            fetch('/api/stats')
+                .then(response => response.json())
+                .then(data => updateDashboard(data))
+                .catch(error => console.error('Error loading initial data:', error));
+            
+            // Load initial historical data
+            loadHistoricalData('1d');
+        });
+    </script>
+</body>
+</html>

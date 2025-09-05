@@ -1,0 +1,91 @@
+version: '3.8'
+
+services:
+  # Solana Testnet нода
+  solana-testnet:
+    build:
+      context: ./docker/solana-testnet
+      dockerfile: Dockerfile
+    container_name: solana-testnet-node
+    ports:
+      - "8899:8899"  # RPC
+      - "9900:9900"  # Faucet
+      - "8001:8001"  # Gossip
+    volumes:
+      - solana_ledger:/solana/ledger
+      - solana_accounts:/solana/accounts
+      - solana_logs:/solana/logs
+      - solana_config:/solana/config
+    environment:
+      - SOLANA_RPC_URL=https://api.testnet.solana.com
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8899/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+  # Redis для кэширования
+  redis:
+    image: redis:7-alpine
+    container_name: solana-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+
+  # RPC Proxy с кэшированием
+  rpc-proxy:
+    build:
+      context: ./docker/rpc-proxy
+      dockerfile: Dockerfile
+    container_name: solana-rpc-proxy
+    ports:
+      - "8080:8080"
+    environment:
+      - SOLANA_RPC_URL=http://solana-testnet:8899
+      - REDIS_URL=redis://redis:6379
+      - CACHE_TTL=30
+    depends_on:
+      - solana-testnet
+      - redis
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Наш дашборд
+  dashboard:
+    build:
+      context: .
+      dockerfile: Dockerfile.dashboard
+    container_name: solana-dashboard
+    ports:
+      - "3000:3000"
+    environment:
+      - QUICKNODE_RPC_URL=http://rpc-proxy:8080
+      - DASHBOARD_PORT=3000
+    depends_on:
+      - rpc-proxy
+    restart: unless-stopped
+
+volumes:
+  solana_ledger:
+    driver: local
+  solana_accounts:
+    driver: local
+  solana_logs:
+    driver: local
+  solana_config:
+    driver: local
+  redis_data:
+    driver: local
+
+networks:
+  default:
+    name: solana-network
